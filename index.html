@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Алаш арыстары: Архивтік шежіре</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap');
+
+        :root {
+            --paper-color: #dcc8a7;
+            --ink-color: #2c241e;
+            --accent-gold: #8b6b3e;
+        }
+
+        body {
+            background-color: #1a1612;
+            color: var(--ink-color);
+            font-family: 'Old Standard TT', serif;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* Film Grain & Scratches Overlay */
+        .film-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/7/76/1k_Grain.png');
+            opacity: 0.12;
+            animation: grain 0.5s steps(2) infinite;
+        }
+
+        .film-scratch {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            width: 1px;
+            height: 100%;
+            background: rgba(255,255,255,0.05);
+            z-index: 101;
+            animation: scratch 3s linear infinite;
+        }
+
+        @keyframes grain {
+            0% { transform: translate(0,0); }
+            50% { transform: translate(-5%, -5%); }
+            100% { transform: translate(5%, 5%); }
+        }
+
+        @keyframes scratch {
+            0% { left: 20%; opacity: 0; }
+            5% { opacity: 0.2; }
+            10% { left: 21%; opacity: 0; }
+            50% { left: 80%; opacity: 0; }
+            55% { opacity: 0.3; }
+            60% { left: 79%; opacity: 0; }
+        }
+
+        /* Manuscript/Archive Paper */
+        .archive-paper {
+            background-color: var(--paper-color);
+            background-image: 
+                url('https://www.transparenttextures.com/patterns/natural-paper.png'),
+                linear-gradient(to bottom, rgba(0,0,0,0.05), transparent 10%, transparent 90%, rgba(0,0,0,0.05));
+            box-shadow: 0 0 100px rgba(0,0,0,0.8);
+            min-height: 100vh;
+            width: 100%;
+            max-width: 1100px;
+            position: relative;
+            padding: 3rem 2rem;
+            border: 20px solid #2c241e;
+            border-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50" fill="%232c241e" /><rect x="5" y="5" width="40" height="40" fill="none" stroke="%238b6b3e" stroke-width="1"/></svg>') 20 repeat;
+        }
+
+        h1, h2 {
+            font-family: 'Playfair Display', serif;
+            letter-spacing: -1px;
+        }
+
+        .card {
+            background: rgba(0, 0, 0, 0.03);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+            border-left: 3px solid transparent;
+            padding: 1rem;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .card:hover {
+            background: rgba(0, 0, 0, 0.07);
+            border-left-color: var(--accent-gold);
+            transform: translateX(5px);
+        }
+
+        .card.selected {
+            background: #2c241e;
+            color: #dcc8a7;
+            border-left-color: #fff;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .card.matched {
+            opacity: 0.2;
+            pointer-events: none;
+            filter: grayscale(1);
+        }
+
+        .status-overlay {
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            color: #dcc8a7;
+        }
+
+        .ink-blot {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            background: rgba(0,0,0,0.1);
+            filter: blur(40px);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .btn-archive {
+            border: 2px solid #dcc8a7;
+            padding: 1rem 3rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            transition: 0.4s;
+            margin-top: 2rem;
+        }
+
+        .btn-archive:hover {
+            background: #dcc8a7;
+            color: #1a1612;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="film-overlay"></div>
+    <div class="film-scratch"></div>
+
+    <!-- Audio -->
+    <audio id="clickSound" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+    <audio id="matchSound" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3"></audio>
+    <audio id="errorSound" src="https://assets.mixkit.co/active_storage/sfx/2018/2018-preview.mp3"></audio>
+    <audio id="winSound" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
+
+    <div class="archive-paper">
+        <div class="ink-blot" style="top: 10%; right: 5%;"></div>
+        <div class="ink-blot" style="bottom: 10%; left: 5%;"></div>
+
+        <header class="text-center mb-16 border-b-2 border-black/10 pb-8">
+            <h1 class="text-5xl md:text-7xl font-bold italic mb-6">АЛАШ АРХИВІ</h1>
+            <p class="text-xl uppercase tracking-[0.3em] font-bold opacity-70">Оқулықтар мен еңбектер шежіресі</p>
+            <p class="mt-4 text-sm italic opacity-50">Құпия құжаттарды сәйкестендіру №1917-А</p>
+        </header>
+
+        <main class="grid grid-cols-1 md:grid-cols-2 gap-16">
+            <!-- Left Side: Authors -->
+            <div>
+                <h2 class="text-2xl font-bold mb-8 flex items-center gap-4">
+                    <span class="w-8 h-[1px] bg-black"></span> АВТОРЛАР
+                </h2>
+                <div id="authors-list" class="space-y-4"></div>
+            </div>
+
+            <!-- Right Side: Books -->
+            <div>
+                <h2 class="text-2xl font-bold mb-8 flex items-center gap-4">
+                    <span class="w-8 h-[1px] bg-black"></span> ЕҢБЕКТЕР
+                </h2>
+                <div id="books-list" class="space-y-4"></div>
+            </div>
+        </main>
+
+        <footer class="mt-20 pt-8 border-t border-black/10 text-center">
+            <p class="text-xs opacity-40 uppercase tracking-widest font-bold">
+                Қазақ автономиялық кеңестік социалистік республикасының мұрағатынан
+            </p>
+        </footer>
+    </div>
+
+    <!-- Win Screen -->
+    <div id="win-overlay" class="status-overlay">
+        <div class="text-center border-4 border-[#dcc8a7] p-12 relative">
+            <div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-[#1a1612] px-4 text-[#dcc8a7] font-bold">БЕКІТІЛДІ</div>
+            <h2 class="text-6xl font-bold mb-4">ТАРИХ ТҮГЕНДЕЛДІ</h2>
+            <p class="text-xl mb-8 italic opacity-80">Алаш мұрасы болашақ ұрпаққа аманатталды.</p>
+            <button onclick="location.reload()" class="btn-archive">Құжаттарды қайта реттеу</button>
+        </div>
+    </div>
+
+    <script>
+        const data = [
+            { author: "Міржақып Дулатұлы", book: "«Есеп құралы»" },
+            { author: "Жүсіпбек Аймауытов", book: "«Тәрбие жетекшісі», «Психология», «Жан жүйесі және өнер таңдау»" },
+            { author: "Мағжан Жұмабаев", book: "«Педагогика» (Баланы тәрбие қылу жолдары)" },
+            { author: "Ахмет Байтұрсынұлы", book: "«Тіл құрал»" },
+            { author: "Жұмақан Күдерин", book: "«Өсімдіктану»" },
+            { author: "Елдес Омаров", book: "«Физика», «Пішіндеме»" },
+            { author: "Халел Досмұхамедов", book: "«Жануарлар», «Табиғаттану», «Адамның тән тірлігі»" },
+            { author: "Қошке Кемеңгеров", book: "«Қазақша-орысша тілмаш»" },
+            { author: "Әлихан Бөкейхан", book: "«Дүниенің құрылысы» (Д. Граведен аударған), «Жердің қысқаша тарихы» (Т. Тутковскийден аударған)" }
+        ];
+
+        let selectedAuthor = null;
+        let selectedBook = null;
+        let matchesFound = 0;
+
+        const sounds = {
+            click: document.getElementById('clickSound'),
+            match: document.getElementById('matchSound'),
+            error: document.getElementById('errorSound'),
+            win: document.getElementById('winSound')
+        };
+
+        function playSound(name) {
+            sounds[name].currentTime = 0;
+            sounds[name].play().catch(() => {});
+        }
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function init() {
+            const authorsList = document.getElementById('authors-list');
+            const booksList = document.getElementById('books-list');
+
+            shuffle([...data]).forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'card text-lg font-bold';
+                el.innerHTML = item.author;
+                el.dataset.author = item.author;
+                el.onclick = () => {
+                    playSound('click');
+                    document.querySelectorAll('#authors-list .card').forEach(c => c.classList.remove('selected'));
+                    el.classList.add('selected');
+                    selectedAuthor = el;
+                    checkMatch();
+                };
+                authorsList.appendChild(el);
+            });
+
+            shuffle([...data]).forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'card text-sm italic';
+                el.innerHTML = item.book;
+                el.dataset.book = item.book;
+                el.onclick = () => {
+                    playSound('click');
+                    document.querySelectorAll('#books-list .card').forEach(c => c.classList.remove('selected'));
+                    el.classList.add('selected');
+                    selectedBook = el;
+                    checkMatch();
+                };
+                booksList.appendChild(el);
+            });
+        }
+
+        function checkMatch() {
+            if (selectedAuthor && selectedBook) {
+                const authorName = selectedAuthor.dataset.author;
+                const bookName = selectedBook.dataset.book;
+                const pair = data.find(d => d.author === authorName && d.book === bookName);
+
+                if (pair) {
+                    playSound('match');
+                    selectedAuthor.classList.replace('selected', 'matched');
+                    selectedBook.classList.replace('selected', 'matched');
+                    selectedAuthor = null;
+                    selectedBook = null;
+                    matchesFound++;
+
+                    if (matchesFound === data.length) {
+                        setTimeout(() => {
+                            playSound('win');
+                            document.getElementById('win-overlay').style.display = 'flex';
+                        }, 500);
+                    }
+                } else {
+                    playSound('error');
+                    const a = selectedAuthor;
+                    const b = selectedBook;
+                    a.classList.add('bg-red-900/10');
+                    b.classList.add('bg-red-900/10');
+                    setTimeout(() => {
+                        a.classList.remove('selected', 'bg-red-900/10');
+                        b.classList.remove('selected', 'bg-red-900/10');
+                    }, 400);
+                    selectedAuthor = null;
+                    selectedBook = null;
+                }
+            }
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
